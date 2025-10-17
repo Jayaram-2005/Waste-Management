@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Waste Classifier Documentation - Final Model</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        /* =========================================================================
+           CSS STYLESHEET: FINAL NETFLIX MODEL (HIGH CONTRAST & READABILITY)
+           ========================================================================= */
+
+        /* --- 1. Root Variables & Theme Setup --- */
+        :root {
+            /* Light Mode Fallback/Switch */
+            --primary-color: #007bff;
+            --secondary-color: #ff9800;
+            --text-color: #1a1a1a;
+            --bg-color: #4b2525;
+            --card-bg: #3e2323;
+            --border-color: #e9ecef;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --base-font-size: 1.3rem;
+        }
+
+        /* Default Body (Dark Mode - Charcoal Black) */
+        body {
+            --primary-color: #e50914; /* Netflix Red */
+            --secondary-color: #4CAF50; /* Green Accent */
+            --text-color: #f0f0f0; /* Light Gray Text (White in Dark Mode) */
+            --bg-color: #121212; /* Dark Charcoal Background */
+            --card-bg: #1e1e1e; /* Dark Gray for Cards */
+            --border-color: #444444;
+            --shadow-color: rgba(0, 0, 0, 0.8);
+
+            font-family: 'Poppins', sans-serif;
+            font-size: var(--base-font-size);
+            line-height: 1.7;
+            transition: background-color 0.5s ease, color 0.5s ease;
+        }
+
+        /* Light Mode Switch */
+        body.light-mode {
+            --primary-color: #007bff;
+            --secondary-color: #ff9800;
+            --text-color: #1a1a1a;
+            --bg-color: #f8f9fa;
+            --card-bg: #342020;
+            --border-color: #e9ecef;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+        }
+
+        /* --- 2. Global Elements & Typography --- */
+        .container { 
+            width: 95%; 
+            max-width: 1350px; 
+            margin: 0 auto; 
+            padding: 30px 0; 
+            /* Ensure the main container background matches the body background */
+            background-color: black; 
+        }
+        
+        h1, h2, h3 { font-family: 'Montserrat', sans-serif; font-weight: 800; line-height: 1.15; }
+        strong { font-weight: 700; }
+        
+        /* Content Text Color Inheritance and Size */
+        p, .scannable-list li { font-weight: 400; font-size: 1em; color: var(--text-color); } 
+        code { font-weight: 600; font-size: 0.9em; padding: 5px 10px; border-radius: 5px; background-color: var(--border-color); color: var(--text-color); transition: background-color 0.5s; }
+
+        /* --- 3. Hero Section --- */
+        .hero { position: relative; box-shadow: 0 6px 15px var(--shadow-color); border-bottom: 8px solid var(--primary-color); }
+        .image-banner { height: 400px; background-color: #343a40; background-image: url('https://www.skymark.co.uk/wp-content/uploads/2023/07/paper-plastic-845x321.jpg'); background-size: cover; background-position: center; position: relative; }
+        .banner-overlay { background: rgba(0, 0, 0, 0.65); position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .hero h1 { font-size: 6em; color: white; margin-bottom: 20px; letter-spacing: -4px; text-shadow: 0 3px 6px rgba(0, 0, 0, 0.9); }
+        .hero p { font-size: 1.8em; color: #f0f0f0; font-weight: 500; }
+        
+        /* Theme Toggle Button */
+        #theme-toggle { width: 60px; height: 60px; font-size: 1.8em; top: 40px; right: 40px; z-index: 100; background: var(--primary-color); color: white; border-radius: 50%; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); border: none; outline: none; position: absolute; cursor: pointer; }
+
+        /* --- 4. Content Grid & Accordion Cards --- */
+        .presentation-grid { gap: 40px; }
+        .section-card { border-radius: 15px; box-shadow: 0 10px 25px var(--shadow-color); border-bottom: 6px solid var(--primary-color); cursor: pointer; transition: all 0.3s ease; background-color: var(--card-bg); }
+        .section-card:hover { transform: translateY(-8px); box-shadow: 0 15px 30px var(--shadow-color); }
+        
+        .section-card-header { padding: 35px 40px; user-select: none; }
+        .section-card-header h2 { font-size: 1.65em; gap: 20px; color: var(--text-color); }
+        .section-card-header h2 i { font-size: 1.8em; color: var(--secondary-color); }
+        .accordion-icon { font-size: 1.4em; transition: transform 0.3s ease; color: var(--primary-color); }
+        
+        .section-card-content { padding: 0 40px; max-height: 0; overflow: hidden; transition: max-height 0.5s ease-in-out, padding 0.5s ease-in-out; }
+        .section-card.active .section-card-content { max-height: 1200px; padding-bottom: 35px; }
+
+        .content-item { margin-bottom: 35px; padding-left: 25px; border-left: 5px solid var(--secondary-color); }
+        .content-item strong { font-size: 1.3em; display: block; margin-bottom: 10px; }
+
+        /* Scannable Bullet Points (Checklist Style) */
+        .scannable-list { list-style: none; padding: 0; margin-top: 5px; }
+        .scannable-list li { margin-bottom: 15px; padding-left: 10px; position: relative; }
+        .scannable-list li::before { content: "\f058"; font-family: 'Font Awesome 6 Free'; font-weight: 900; color: var(--primary-color); position: absolute; left: -30px; font-size: 1.1em; top: 2px; }
+
+        .scenario { padding: 12px 18px; font-size: 0.9em; border-radius: 8px; line-height: 1.5; background-color: rgba(76, 175, 80, 0.2); }
+        
+        /* --- 5. Team Members Section --- */
+        .team-members { margin-top: 80px; padding: 40px 0; border-top: 3px dashed var(--border-color); text-align: center; }
+        .team-members h2 { font-size: 3.5em; color: var(--secondary-color); margin-bottom: 60px; }
+        .team-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; max-width: 900px; margin: 0 auto; padding: 0 20px; }
+        
+        /* Card styling for team members */
+        .team-member-card { padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px var(--shadow-color); border-left: 6px solid var(--primary-color); background-color: var(--card-bg); text-align: left; }
+        .team-member-card strong { font-size: 1.4em; color: var(--primary-color); margin-bottom: 0; }
+        .team-member-card span { font-size: 1em; color: var(--text-color); display: block; margin-top: 5px; } 
+
+        /* --- 6. Footer and Scroll Button --- */
+        #scroll-to-top { width: 65px; height: 65px; font-size: 2.2em; opacity: 0; visibility: hidden; transition: opacity 0.3s; background-color: var(--secondary-color); border-radius: 50%; position: fixed; bottom: 40px; right: 40px; color: white; border: none; outline: none; z-index: 900; display: flex; justify-content: center; align-items: center; cursor: pointer; }
+        #scroll-to-top.show { opacity: 1; visibility: visible; }
+        footer { padding: 40px 20px; font-size: 1em; border-top: 1px solid var(--border-color); background-color: var(--card-bg); color: var(--text-color); }
+
+        /* --- 7. Media Queries (Mobile Readability) --- */
+        @media (max-width: 768px) {
+            body { font-size: 1.15rem; }
+            .image-banner { height: 250px; }
+            .hero h1 { font-size: 3em; letter-spacing: -1px; }
+            .hero p { font-size: 1.2em; }
+            .section-card-header h2 { font-size: 1.4em; gap: 10px; }
+            .presentation-grid { grid-template-columns: 1fr; gap: 20px; }
+            .team-list { grid-template-columns: 1fr; max-width: 90%; }
+        }
+    </style>
+</head>
+<body class="dark-mode"> <header class="hero">
+        <div class="image-banner">
+            <div class="banner-overlay">
+                <button id="theme-toggle" title="Toggle dark/light mode">
+                    <i class="fas fa-sun"></i> 
+                </button>
+                <h1><i class="fas fa-robot"></i> ML Waste Classifier</h1>
+                <p>High-Fidelity Project Documentation: Transfer Learning for Binary Waste Sorting.</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <h2 style="text-align: center; color: var(--secondary-color); margin-bottom: 50px; font-size: 2.8em;">
+            ML Project Modules: The 10 Pillars of Execution
+        </h2>
+        
+        <section class="presentation-grid">
+
+            <article class="section-card" tabindex="0">
+                <div class="section-card-header">
+                    <h2><span><i class="fas fa-bullseye"></i></span> 1. Goal & Binary Classification</h2>
+                    <i class="fas fa-chevron-down accordion-icon"></i>
+                </div>
+                <div class="section-card-content">
+                    <div class="content-item">
+                        <strong>Goal & Utility</strong>
+                        <ul class="scannable-list">
+                            <li>Primary goal is **automated waste sorting** using computer vision.</li>
+                            <li>Designed for **high throughput** and reliability in industrial recycling environments.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: The model's primary use is in a fast-moving conveyor belt system where **instantaneous** and **accurate** class separation is necessary before the waste reaches the compactor.</p>
+                    </div>
+                    <div class="content-item">
+                        <strong>Binary Output Logic</strong>
+                        <ul class="scannable-list">
+                            <li>The final layer outputs a probability (<code>C $\in [0, 1]$</code>) via the Sigmoid activation.</li>
+                            <li>A threshold of **0.5** is used: <code>C > 0.5</code> is Plastic, otherwise it is Paper.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: Binary cross-entropy and a Sigmoid activation simplify the prediction to a single, interpretable confidence score, making the final decision logic minimal and **fast**.</p>
+                    </div>
+                </div>
+            </article>
+
+            <article class="section-card" tabindex="0">
+                <div class="section-card-header">
+                    <h2><span><i class="fas fa-brain"></i></span> 2. Core Concept: Transfer Learning (ML Technique)</h2>
+                    <i class="fas fa-chevron-down accordion-icon"></i>
+                </div>
+                <div class="section-card-content">
+                    <div class="content-item">
+                        <strong>Knowledge Transfer</strong>
+                        <ul class="scannable-list">
+                            <li>Leverages complex visual features (edges, textures) pre-learned on the huge **ImageNet** dataset.</li>
+                            <li>Avoids the need to train a massive network for basic feature recognition.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: Mitigates the risk of **underfitting** or poor generalization common when using complex models with small custom datasets (like our garbage image set).</p>
+                    </div>
+                    <div class="content-item">
+                        <strong>Efficiency vs. Scratch Training</strong>
+                        <ul class="scannable-list">
+                            <li>Significantly reduces **computational power** and **training time** required.</li>
+                            <li>Enables rapid development cycles, even with limited hardware.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: Training is achieved quickly (<code>EPOCHS=5</code>) without needing high-end hardware, making the project viable and resource-efficient.</p>
+                    </div>
+                </div>
+            </article>
+
+            <article class="section-card" tabindex="0">
+                <div class="section-card-header">
+                    <h2><span><i class="fas fa-lock"></i></span> 3. Frozen Feature Extractor (MobileNetV2)</h2>
+                    <i class="fas fa-chevron-down accordion-icon"></i>
+                </div>
+                <div class="section-card-content">
+                    <div class="content-item">
+                        <strong>Freezing Mechanism</strong>
+                        <ul class="scannable-list">
+                            <li>The code <code>base\_model.trainable = False</code> **locks** the millions of pre-trained weights.</li>
+                            <li>This prevents the general knowledge base from being corrupted by our specialized data.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: Freezing ensures the base maintains high-quality, generalized feature extraction skills, only allowing the small custom layers to be fine-tuned.</p>
+                    </div>
+                    <div class="content-item">
+                        <strong>Architecture Choice</strong>
+                        <ul class="scannable-list">
+                            <li>MobileNetV2 is lightweight due to **depthwise separable convolutions**.</li>
+                            <li>Chosen for its speed and suitability for deployment on low-power **edge devices**.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: Guarantees **low inference latency** (fast prediction time) necessary for industrial sorting systems with real-time requirements.</p>
+                    </div>
+                </div>
+            </article>
+
+            <article class="section-card" tabindex="0">
+                <div class="section-card-header">
+                    <h2><span><i class="fas fa-link"></i></span> 4. Custom Classification Head</h2>
+                    <i class="fas fa-chevron-down accordion-icon"></i>
+                </div>
+                <div class="section-card-content">
+                    <div class="content-item">
+                        <strong>Feature Aggregation (<code>GlobalAveragePooling2D</code>)</strong>
+                        <ul class="scannable-list">
+                            <li>Reduces multi-dimensional feature maps into a compact 1D vector.</li>
+                            <li>Focuses on *what* features are present, not *where* they are spatially.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: Makes the classifier **translation invariant**. The model still works even if the garbage item is slightly shifted in the image frame.</p>
+                    </div>
+                    <div class="content-item">
+                        <strong>Dropout Regularization (<code>Dropout(0.3)</code>)</strong>
+                        <ul class="scannable-list">
+                            <li>Randomly ignores $30\%$ of neurons during each training step.</li>
+                            <li>Forces the network to be more robust and prevents co-adaptation of feature detectors.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: **Significantly reduces overfitting** to noise (like lighting or wrinkles) in the limited training data, improving generalization.</p>
+                    </div>
+                </div>
+            </article>
+
+            <article class="section-card" tabindex="0">
+                <div class="section-card-header">
+                    <h2><span><i class="fas fa-database"></i></span> 5. Data Pipelining & Preprocessing</h2>
+                    <i class="fas fa-chevron-down accordion-icon"></i>
+                </div>
+                <div class="section-card-content">
+                    <div class="content-item">
+                        <strong>Pixel Normalization (<code>Rescaling(1./255)</code>)</strong>
+                        <ul class="scannable-list">
+                            <li>Scales pixel values from the integer range ($0-255$) to the float range $[0, 1]$.</li>
+                            <li>Required for the Adam optimizer and Sigmoid activation to function mathematically.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: Prevents the **vanishing/exploding gradient problem** by using small, standardized inputs, ensuring training stability.</p>
+                    </div>
+                    <div class="content-item">
+                        <strong>Performance Optimization (<code>cache().shuffle().prefetch()</code>)</strong>
+                        <ul class="scannable-list">
+                            <li><code>prefetch()</code> loads the next batch while the GPU processes the current one.</li>
+                            <li>Ensures the GPU remains fully utilized, maximizing efficiency.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: This pipeline optimization ensures the **GPU remains fully utilized**, minimizing the overall time spent on <code>model.fit</code>.</p>
+                    </div>
+                </div>
+            </article>
+
+            <article class="section-card" tabindex="0">
+                <div class="section-card-header">
+                    <h2><span><i class="fas fa-cog"></i></span> 6. Model Compilation & Training Parameters</h2>
+                    <i class="fas fa-chevron-down accordion-icon"></i>
+                </div>
+                <div class="section-card-content">
+                    <div class="content-item">
+                        <strong>Low Learning Rate (<code>0.0001</code>)</strong>
+                        <ul class="scannable-list">
+                            <li>A very small <code>LEARNING\_RATE</code> is used with the Adam optimizer.</li>
+                            <li>Updates the custom layers **cautiously** and prevents instability.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: Prevents the new classification head from **overshooting** the optimal solution space during the short <code>EPOCHS=5</code> training run.</p>
+                    </div>
+                    <div class="content-item">
+                        <strong>Loss Function (<code>binary\_crossentropy</code>)</strong>
+                        <ul class="scannable-list">
+                            <li>Standard loss metric for two-class probability models.</li>
+                            <li>Guides the model toward highly accurate probability estimates by penalizing confident errors.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: Optimizes the model to output **reliable confidence scores**, which is crucial for decision-making in real-world applications.</p>
+                    </div>
+                </div>
+            </article>
+
+            <article class="section-card" tabindex="0">
+                <div class="section-card-header">
+                    <h2><span><i class="fas fa-chart-bar"></i></span> 7. Validation and Overfitting Check</h2>
+                    <i class="fas fa-chevron-down accordion-icon"></i>
+                </div>
+                <div class="section-card-content">
+                    <div class="content-item">
+                        <strong>Generalization Metric (<code>val\_accuracy</code>)</strong>
+                        <ul class="scannable-list">
+                            <li>Tracks performance on the $\mathbf{20\%}$ of data the model has **never trained on**.</li>
+                            <li>This is the most honest measure of the model's real-world utility.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: A high Train Accuracy but low Validation Accuracy is the signature of overfitting. Monitoring this metric helps us determine if more regularization is needed.</p>
+                    </div>
+                    <div class="content-item">
+                        <strong>Data Split Strategy (<code>seed=42</code>)</strong>
+                        <ul class="scannable-list">
+                            <li>A fixed random seed (<code>seed=42</code>) is used for the training/validation split.</li>
+                            <li>Guarantees the exact same images are used in each set every time.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: Ensures **reproducibility**. If we retrain the model later, any difference in performance is guaranteed to be due to changes in hyperparameters, not random data shuffling.</p>
+                    </div>
+                </div>
+            </article>
+
+            <article class="section-card" tabindex="0">
+                <div class="section-card-header">
+                    <h2><span><i class="fas fa-cloud-arrow-up"></i></span> 8. Persistence and Reloading</h2>
+                    <i class="fas fa-chevron-down accordion-icon"></i>
+                </div>
+                <div class="section-card-content">
+                    <div class="content-item">
+                        <strong>Model Persistence (<code>.h5</code> Format)</strong>
+                        <ul class="scannable-list">
+                            <li>The <code>model.save()</code> command stores the entire model (weights, architecture, optimizer state) into a single HDF5 (<code>.h5</code>) file.</li>
+                            <li>Essential for version control and deployment.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: Allows the trained model file to be easily moved for **inference** without needing TensorFlow to rebuild the architecture.</p>
+                    </div>
+                    <div class="content-item">
+                        <strong>Conditional Loading</strong>
+                        <ul class="scannable-list">
+                            <li>The check (<code>if os.path.exists()</code>) allows the script to operate in either **Training Mode** or **Inference Mode**.</li>
+                            <li>If the file is present, training is skipped and the model is loaded instantly.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: **Streamlines the development workflow** by allowing immediate GUI testing without waiting for training completion.</p>
+                    </div>
+                </div>
+            </article>
+
+            <article class="section-card" tabindex="0">
+                <div class="section-card-header">
+                    <h2><span><i class="fas fa-wand-magic-sparkles"></i></span> 9. Real-Time Inference (Prediction)</h2>
+                    <i class="fas fa-chevron-down accordion-icon"></i>
+                </div>
+                <div class="section-card-content">
+                    <div class="content-item">
+                        <strong>Array Expansion for Batching (<code>np.expand\_dims</code>)</strong>
+                        <ul class="scannable-list">
+                            <li>Converts the single image into a $1 \times 224 \times 224 \times 3$ array.</li>
+                            <li>The $1$ dimension represents the **Batch Size**.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: This conversion is mandatory because TensorFlow models are optimized to process data in **batches**, even if only one item is being predicted.</p>
+                    </div>
+                    <div class="content-item">
+                        <strong>Confidence Interpretation</strong>
+                        <ul class="scannable-list">
+                            <li>The result ($C$) is converted into an intuitive percentage.</li>
+                            <li>Confidence is calculated as $C \times 100\%$ (if Plastic) or $(1 - C) \times 100\%$ (if Paper).</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: Low confidence scores (e.g., $55\%$) can flag an item for **human inspection**, improving overall system accuracy.</p>
+                    </div>
+                </div>
+            </article>
+
+            <article class="section-card" tabindex="0">
+                <div class="section-card-header">
+                    <h2><span><i class="fas fa-laptop-code"></i></span> 10. Tkinter GUI Implementation</h2>
+                    <i class="fas fa-chevron-down accordion-icon"></i>
+                </div>
+                <div class="section-card-content">
+                    <div class="content-item">
+                        <strong>Event Handling (<code>classify\_image</code> function)</strong>
+                        <ul class="scannable-list">
+                            <li>The entire classification process is contained within the <code>classify\_image</code> function, which is bound to the "Select Image" button click.</li>
+                            <li>The application is **event-driven** rather than sequential.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: Allows the application to remain **responsive** and avoids resource wastage while waiting for user interaction.</p>
+                    </div>
+                    <div class="content-item">
+                        <strong>Visual Feedback</strong>
+                        <ul class="scannable-list">
+                            <li>The GUI provides immediate display of the image, the predicted label, and the confidence score.</li>
+                            <li>Ideal for rapid **debugging and demonstration**.</li>
+                        </ul>
+                        <p class="scenario">Scenario Why Used: Developers can instantly verify whether the model correctly classified a sample image, streamlining the testing phase.</p>
+                    </div>
+                </div>
+            </article>
+
+        </section> 
+        
+        <section class="team-members">
+            <h2><i class="fas fa-users-gear"></i> Project Contributors</h2>
+            <div class="team-list">
+                <div class="team-member-card">
+                    <strong>BEJJIPURAM NAVEEN</strong><br>
+                    <span>Reg No: 22A51A4169</span>
+                </div>
+                <div class="team-member-card">
+                    <strong>KILLAMSETTI JAYARAM</strong><br>
+                    <span>Reg No: 22A51A4292</span>
+                </div>
+                <div class="team-member-card">
+                    <strong>PULAPA DINESH</strong><br>
+                    <span>Reg No: 22A51A42B2</span>
+                </div>
+                <div class="team-member-card">
+                    <strong>GUNTROTHU SONI RAJ</strong><br>
+                    <span>Reg No: 22A51A4289</span>
+                </div>
+                <div class="team-member-card">
+                    <strong>DOKARA CHANAKYA</strong><br>
+                    <span>Reg No: 22A51A4282</span>
+                </div>
+                <div class="team-member-card">
+                    <strong>MARPU SIVARAM</strong><br>
+                    <span>Reg No: 22A55A42A3</span>
+                </div>
+                <div class="team-member-card">
+                    <strong>APPIKONDA PAVAN KUMAR</strong><br>
+                    <span>Reg No: 22A55A4270</span>
+                </div>
+            </div>
+        </section>
+    </main> 
+
+    <button id="scroll-to-top" title="Scroll to top">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <footer>
+        <p>
+            &copy; 2025 Deep Learning Image Classification Project | Designed for Seamless Presentation
+        </p>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // JAVASCRIPT: DYNAMIC FEATURES FOR UX AND THEME SWITCHING (Efficient)
+        // =========================================================================
+
+        // --- 1. Accordion Functionality ---
+        document.querySelectorAll('.section-card-header').forEach(header => {
+            header.addEventListener('click', () => {
+                const sectionCard = header.closest('.section-card');
+                sectionCard.classList.toggle('active');
+            });
+            header.closest('.section-card').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    header.closest('.section-card').classList.toggle('active');
+                }
+            });
+        });
+
+        // Open the first card by default
+        document.querySelector('.section-card').classList.add('active');
+
+
+        // --- 2. Dark Mode Toggle ---
+        const themeToggle = document.getElementById('theme-toggle');
+        const body = document.body;
+
+        // Load theme preference from localStorage on page load
+        const currentTheme = localStorage.getItem('theme');
+        if (currentTheme === 'light') { 
+             body.classList.remove('dark-mode');
+             body.classList.add('light-mode');
+             themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+        } else {
+             // Default is dark mode or preference is dark
+             body.classList.add('dark-mode');
+             themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+        }
+        
+
+        themeToggle.addEventListener('click', () => {
+            if (body.classList.contains('dark-mode')) {
+                // Switch to Light Mode
+                body.classList.remove('dark-mode');
+                body.classList.add('light-mode');
+                localStorage.setItem('theme', 'light');
+                themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+            } else {
+                // Switch to Dark Mode
+                body.classList.remove('light-mode');
+                body.classList.add('dark-mode');
+                localStorage.setItem('theme', 'dark');
+                themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+            }
+        });
+
+
+        // --- 3. Scroll-to-Top Button ---
+        const scrollToTopBtn = document.getElementById('scroll-to-top');
+
+        window.addEventListener('scroll', () => {
+            if (window.pageYOffset > 400) {
+                scrollToTopBtn.classList.add('show');
+            } else {
+                scrollToTopBtn.classList.remove('show');
+            }
+        });
+
+        scrollToTopBtn.addEventListener('click', () => {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        });
+    </script>
+
+</body>
+</html>
